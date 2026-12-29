@@ -89,3 +89,25 @@ export const logOut = async (req: Request, res: Response) => {
     message: "Logged out successfully",
   });
 };
+
+export const getCurrentUser = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res.status(400).json({
+      success: false,
+      message: "Unauthorized",
+    });
+  }
+
+  const { id, name, email, photoUrl, role, tripCoins } = req.user;
+  return res.status(200).json({
+    success: true,
+    user: {
+      id,
+      name,
+      email,
+      photoUrl,
+      role,
+      tripCoins,
+    },
+  });
+};

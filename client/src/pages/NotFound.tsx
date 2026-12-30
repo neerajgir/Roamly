@@ -26,12 +26,12 @@ const NotFound = () => {
         <Plane className="h-9 w-9 rotate-45 text-blue-600" />
       </motion.div>
 
-      <div className="relative w-full max-w-md rounded-3xl p-8 text-center sm:p-10 border border-white/80 bg-white/55 backdrop:blur-xl shadow-[0_8px_30px_rgba(37,99,235,0.08)]">
+      <div className="relative w-full max-w-md rounded-3xl p-8 text-center sm:p-10 border border-white/80 bg-white/55 backdrop-blur-xl shadow-[0_8px_30px_rgba(37,99,235,0.08)]">
       <h1 className="mt-4 bg-linear-to-r from-blue-600 to-sky-500 bg-clip-text text-7xl font-bold text-transparent sm:text-8xl">404</h1>
       <p className="mt-3 text-lg font-semibold">The page took wrong turn.</p>
       <p className="mt-1 text-sm text-slate-600">The link maybe broken, or the page doesn't exist anymore.</p>
-      <Button className="mt-6 h-11 rounded-xl bg-blue-600 px-6 text-white shadow-md shadow-blue-600/20 hover:bg-blue-700">
-      <Link to="/">Home</Link>
+      <Button render={<Link to="/" />} className="mt-6 h-11 rounded-xl bg-blue-600 px-6 text-white shadow-md shadow-blue-600/20 hover:bg-blue-700">
+        Home
       </Button>
       </div>
     </div>

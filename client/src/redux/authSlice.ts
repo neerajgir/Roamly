@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 
+
 interface User {
     id: string;
     name: string | null;
@@ -37,9 +38,9 @@ const authSlice = createSlice({
             state.loading = action.payload
         },
         logOutUser: (state)=>{
-            state.user = null,
-            state.isAuthenticated = false,
-            state.loading = false
+            state.user = null;
+            state.isAuthenticated = false;
+            state.loading = false;
         }
     }
 });

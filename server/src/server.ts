@@ -5,6 +5,10 @@ import cookieParser from "cookie-parser";
 
 import authRoute from "./routes/auth.route.js";
 
+if (!process.env.CLIENT_URL) {
+  throw new Error("CLIENT_URL is missing");
+}
+
 const app = express();
 
 app.use(

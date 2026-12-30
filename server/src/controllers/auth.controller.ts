@@ -6,9 +6,14 @@ interface googleAuthBody {
   firebaseToken: string;
 }
 
+const secure = process.env.NODE_ENV === "production" || process.env.SECURE === "true";
+if (process.env.SAME_SITE === "none" && !secure) {
+  throw new Error("SAME_SITE=none requires SECURE=true");
+}
+
 const cookieOptions: CookieOptions = {
   httpOnly: true,
-  secure: process.env.SECURE === "true",
+  secure,
   sameSite: process.env.SAME_SITE === "none" ? "none" : "strict",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
@@ -75,6 +80,7 @@ export const googleAuth = async (
       },
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       success: false,
       message: "Google authentication failed",
@@ -83,6 +89,15 @@ export const googleAuth = async (
 };
 
 export const logOut = async (req: Request, res: Response) => {
+  const sessionCookie = req.cookies?.token;
+  if (sessionCookie) {
+    try {
+      const decodedToken = await auth.verifySessionCookie(sessionCookie);
+      await auth.revokeRefreshTokens(decodedToken.uid);
+    } catch (error) {
+      console.error(error);
+    }
+  }
   res.clearCookie("token", cookieOptions);
   return res.status(200).json({
     success: true,

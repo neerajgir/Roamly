@@ -9,7 +9,7 @@ export const isAuth = async (
 ) => {
   const sessionCookie = req.cookies?.token;
   if (!sessionCookie) {
-    return res.status(400).json({
+    return res.status(401).json({
       success: false,
       message: "Please login first",
     });
@@ -52,6 +52,7 @@ export const isAuth = async (
     req.user = user;
     next();
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
         success: false, message: "Failed to authenticate user"
     })

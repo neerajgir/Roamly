@@ -23,7 +23,8 @@ model User {
 
   role Role @default(USER)
   tripCoins Int @default(150)
- 
+  trips Trip[]
+  transaction TripCoinTransaction[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -31,4 +32,55 @@ model User {
 enum Role {
   USER 
   ADMIN
- }
+}
+
+model Trip {
+  id String @id @default(cuid())
+  title String
+  origin String
+  destination String
+
+  startDate DateTime
+  endDate DateTime
+
+  travelers Int @default(1)
+  budget Decimal @db.Decimal(12,2)
+  currency String @default("$")
+  preferences Json?
+  itinerary Json? 
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+model TripCoinTransaction {
+  id String @id @default(cuid())
+  amount Int
+
+  type CoinTransactionType
+  description String
+
+  paymentAmount Int? 
+  razorpayPaymentId String?  @unique
+  razorpayOrderId   String?  @unique
+  paymentStatus paymentStatus?
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([userId, createdAt])
+}
+enum CoinTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum paymentStatus{
+  PENDING
+  SUCCESS
+  FAILED
+}

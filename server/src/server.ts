@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 
 import authRoute from "./routes/auth.route.js";
+import { redis } from "./config/redis.js";
 
 if (!process.env.CLIENT_URL) {
   throw new Error("CLIENT_URL is missing");
@@ -26,7 +27,7 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.use("/auth", authRoute);
-
+redis.ping()
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

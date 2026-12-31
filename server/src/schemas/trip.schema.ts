@@ -1,5 +1,4 @@
 import { z } from "zod";
-import da from "zod/v4/locales/da.cjs";
 
 export const tripInputSchema = z
   .object({

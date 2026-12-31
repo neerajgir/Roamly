@@ -6,7 +6,7 @@ import {
   researchSchema,
 } from "../schemas/research.schema.js";
 import { TripInput } from "../schemas/trip.schema.js";
-import { searchTool } from "../tools/search.tool.js";
+import { searchTool } from "../tools/tavily.tool.js";
 
 export const researchAgent = async (
   input: TripInput,
@@ -14,7 +14,7 @@ export const researchAgent = async (
   const destination = input.destination.trim().toLowerCase();
 
   const cacheKey = `research:${destination}`;
-  const cacheData = await redis.get(cacheKey);
+  const cacheData = await redis.get(cacheKey).catch(() => null);
   if (cacheData) {
     console.log("Research cache hit");
     return researchResultSchema.parse(JSON.parse(cacheData));
@@ -59,7 +59,7 @@ export const researchAgent = async (
 
           Rules:
           - Use provided search results.
-          - Include estimated prices in INR with pricing units.
+          - Include estimated prices in the local currency of ${destination}, with currency code or symbol and pricing units.
           - Include seasonal restrictions where relevant.
           - Do not invent places or prices.
           - Do not force item counts.
@@ -87,7 +87,8 @@ export const researchAgent = async (
     ))
   })
 
-  await redis.set(cacheKey, JSON.stringify(finalResults), "EX", 86400);
+  await redis.set(cacheKey, JSON.stringify(finalResults), "EX", 86400)
+    .catch(() => console.warn("Research cache unavailable"));
   console.log("Research completed successfully");
   return finalResults;
 };

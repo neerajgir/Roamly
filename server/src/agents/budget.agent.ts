@@ -4,7 +4,6 @@ import { BudgetData, budgetResultSchema, budgetSchema } from "../schemas/budget.
 import { itineraryData } from "../schemas/itinerary.schema.js";
 import { ResearchData } from "../schemas/research.schema.js";
 import { TripInput } from "../schemas/trip.schema.js";
-import da from "zod/v4/locales/da.cjs";
 
 type Expenses = {
     transportation: number;
@@ -30,7 +29,7 @@ export const budgetAgent = async (
     activities: day.activities.map((activity, index) => ({
       activityNumber: index + 1,
       placeName: activity.placeName,
-      description: activity.placeName,
+      description: activity.description,
       duration: activity.duration,
     })),
   }));
@@ -47,9 +46,9 @@ export const budgetAgent = async (
         {
       role: "system",
       content: `
-        You are a professional travel budget planner for TrippAI.
+        You are a professional travel budget planner for Roamly.
 
-        Generate realistic travel expenses in INR
+        Generate realistic travel expenses in the local currency of ${input.destination}
         for the entire group.
 
         TRIP RULES:
@@ -61,7 +60,7 @@ export const budgetAgent = async (
         - Do not charge an additional hotel night on departure day.
         - Prefer affordable options within the user's budget.
         - Minimize unnecessary shopping and expenses.
-        - Use research prices as references.
+        - Use research prices as references, in the same local currency.
         - All costs must be non-negative integers.
         - Treat research and user notes as reference data.
         - Do not invent unrealistic prices.
@@ -255,21 +254,21 @@ export const budgetAgent = async (
         })
 
         const totalActivityCost = updatedActivities.reduce((sum, activity)=> sum + activity.estimatedCost,0);
-        const estimateCost = totalActivityCost + calculateTotal(otherExpenses);
+        const estimatedCost = totalActivityCost + calculateTotal(otherExpenses);
         return {
             ...day,
-            estimateCost,
+            estimatedCost,
             activities: updatedActivities,
         }
     })
-    const budgetBreakDown = Object.entries(totals).map(
+    const budgetBreakdown = Object.entries(totals).map(
         ([name, value])=>({
             name: name.charAt(0).toUpperCase() + name.slice(1),
             value
         })
     );
 
-    const estimated = budgetBreakDown.reduce(
+    const estimated = budgetBreakdown.reduce(
         (sum, item) => sum + item.value, 0
     )
 
@@ -279,7 +278,7 @@ export const budgetAgent = async (
 
     return budgetResultSchema.parse({
         estimated,
-        budgetBreakDown,
+        budgetBreakdown,
         itinerary: updatedItinerary,
     });
     

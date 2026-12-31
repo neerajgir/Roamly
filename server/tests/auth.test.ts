@@ -4,7 +4,6 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import cookieParser from "cookie-parser";
 
-const revoked: string[] = [];
 const user = {
   id: "u1",
   firebaseUid: "uid1",
@@ -15,21 +14,24 @@ const user = {
   tripCoins: 150,
 };
 
+let idTokenError: Error | null = null;
+let dbUser: typeof user | null = user;
+
 mock.module("../src/config/firebase.js", {
   exports: {
     auth: {
-      verifyIdToken: async () => ({
-        uid: "uid1",
-        email: user.email,
-        email_verified: true,
-        name: user.name,
-        picture: null,
-      }),
+      verifyIdToken: async () => {
+        if (idTokenError) throw idTokenError;
+        return {
+          uid: "uid1",
+          email: user.email,
+          email_verified: true,
+          name: user.name,
+          picture: null,
+        };
+      },
       createSessionCookie: async () => "session-cookie",
       verifySessionCookie: async () => ({ uid: "uid1" }),
-      revokeRefreshTokens: async (uid: string) => {
-        revoked.push(uid);
-      },
     },
   },
 });
@@ -38,8 +40,8 @@ mock.module("../src/config/prisma.js", {
   exports: {
     prisma: {
       user: {
-        upsert: async () => user,
-        findUnique: async () => user,
+        upsert: async () => dbUser,
+        findUnique: async () => dbUser,
       },
     },
   },
@@ -66,7 +68,7 @@ after(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-test("Google login, current user, logout revokes session", async () => {
+test("Google login, current user, logout clears session", async () => {
   const login = await fetch(`${baseUrl}/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -92,9 +94,26 @@ test("Google login, current user, logout revokes session", async () => {
     headers: { cookie },
   });
   assert.equal(logout.status, 200);
-  assert.deepEqual(revoked, ["uid1"]);
   assert.match(logout.headers.get("set-cookie") ?? "", /token=;/);
 
   const noSession = await fetch(`${baseUrl}/auth/user`);
   assert.equal(noSession.status, 401);
+});
+
+test("invalid Firebase token returns 401, deleted user returns 401", async () => {
+  idTokenError = new Error("invalid token");
+  const badToken = await fetch(`${baseUrl}/auth/google`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ firebaseToken: "bad-token" }),
+  });
+  assert.equal(badToken.status, 401);
+  idTokenError = null;
+
+  dbUser = null;
+  const missing = await fetch(`${baseUrl}/auth/user`, {
+    headers: { cookie: "token=session-cookie" },
+  });
+  assert.equal(missing.status, 401);
+  dbUser = user;
 });

@@ -7,13 +7,14 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "node --experimental-test-module-mocks --import tsx --test tests/auth.test.ts"
+    "test": "node --experimental-test-module-mocks --import tsx --test tests/*.test.ts"
   },
   "keywords": [],
   "type": "module",
   "dependencies": {
     "@langchain/core": "^1.5.7",
     "@langchain/google-genai": "^2.3.12",
+    "@langchain/langgraph": "^1.8.2",
     "@langchain/tavily": "^1.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

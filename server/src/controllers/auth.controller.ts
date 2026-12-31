@@ -1,6 +1,7 @@
 import { CookieOptions, Request, Response } from "express";
 import { auth } from "../config/firebase.js";
 import { prisma } from "../config/prisma.js";
+import { Prisma } from "../generated/prisma/client.js";
 
 interface googleAuthBody {
   firebaseToken: string;
@@ -31,7 +32,16 @@ export const googleAuth = async (
         .json({ success: false, message: "Firebase token is required" });
     }
 
-    const decodedToken = await auth.verifyIdToken(firebaseToken, true);
+    let decodedToken;
+    try {
+      decodedToken = await auth.verifyIdToken(firebaseToken, true);
+    } catch (error) {
+      console.error(error);
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired Firebase token",
+      });
+    }
 
     const {
       uid: firebaseUid,
@@ -46,20 +56,39 @@ export const googleAuth = async (
         .json({ success: false, message: "Verified email is required" });
     }
 
-    const user = await prisma.user.upsert({
-      where: { firebaseUid },
-      update: {
-        email,
-        name: name || null,
-        photoUrl: picture || null,
-      },
-      create: {
-        firebaseUid,
-        email,
-        name: name || null,
-        photoUrl: picture || null,
-      },
-    });
+    const existingEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingEmail && existingEmail.firebaseUid !== firebaseUid) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already linked to another account",
+      });
+    }
+
+    let user;
+    try {
+      user = await prisma.user.upsert({
+        where: { firebaseUid },
+        update: {
+          email,
+          name: name || null,
+          photoUrl: picture || null,
+        },
+        create: {
+          firebaseUid,
+          email,
+          name: name || null,
+          photoUrl: picture || null,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return res.status(409).json({
+          success: false,
+          message: "Email already linked to another account",
+        });
+      }
+      throw error;
+    }
 
     const cookieSession = await auth.createSessionCookie(firebaseToken, {
       expiresIn: cookieOptions.maxAge!,
@@ -89,15 +118,6 @@ export const googleAuth = async (
 };
 
 export const logOut = async (req: Request, res: Response) => {
-  const sessionCookie = req.cookies?.token;
-  if (sessionCookie) {
-    try {
-      const decodedToken = await auth.verifySessionCookie(sessionCookie);
-      await auth.revokeRefreshTokens(decodedToken.uid);
-    } catch (error) {
-      console.error(error);
-    }
-  }
   res.clearCookie("token", cookieOptions);
   return res.status(200).json({
     success: true,
@@ -107,7 +127,7 @@ export const logOut = async (req: Request, res: Response) => {
 
 export const getCurrentUser = async (req: Request, res: Response) => {
   if (!req.user) {
-    return res.status(400).json({
+    return res.status(401).json({
       success: false,
       message: "Unauthorized",
     });
